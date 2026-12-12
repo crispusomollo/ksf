@@ -12,9 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('journal_entries', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
-        });
+    $table->id();
+    $table->foreignId('entity_id')->constrained('entities')->restrictOnDelete();
+    $table->string('reference_number', 50)->unique();
+    $table->string('description');
+    $table->date('entry_date');
+    $table->string('source_module', 30)->default('core'); // core, sacco, school, operations
+    $table->enum('status', ['draft', 'posted'])->default('posted');
+    $table->timestamps();
+});
+
     }
 
     /**

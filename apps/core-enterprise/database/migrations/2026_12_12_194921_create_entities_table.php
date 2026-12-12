@@ -12,9 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('entities', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
-        });
+    $table->id();
+    $table->string('code', 20)->unique(); // SACCO, SCHOOL, INSTITUTE, CHURCH, PRAYER_MTN, PROPERTY, MEDIA
+    $table->string('name');
+    $table->boolean('is_active')->default(true);
+    $table->timestamps();
+});
+
     }
 
     /**

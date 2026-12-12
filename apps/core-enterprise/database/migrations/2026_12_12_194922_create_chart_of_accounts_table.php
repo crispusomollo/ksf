@@ -12,9 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('chart_of_accounts', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
-        });
+    $table->id();
+    $table->string('account_code', 20)->unique();
+    $table->string('name');
+    $table->enum('type', ['asset', 'liability', 'equity', 'revenue', 'expense']);
+    $table->boolean('is_active')->default(true);
+    $table->timestamps();
+});
+
     }
 
     /**
