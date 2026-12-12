@@ -1,5 +1,3 @@
-Here is a clean, professional README.md for the root of your monorepo (~/projects/enterprise-ecosystem/README.md).
-markdown
 # Enterprise Ecosystem
 
 A modular, in-house enterprise platform built around a **Shared Core, Isolated Domains** architecture. A central ERP platform manages shared accounting, procurement, and identity services while seven domain applications plug into it via decoupled event queues and isolated databases.
