@@ -21,4 +21,3 @@ class MediaSeeder extends Seeder
         }
     }
 }
-

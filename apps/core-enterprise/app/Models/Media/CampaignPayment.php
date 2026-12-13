@@ -26,4 +26,3 @@ class CampaignPayment extends MediaModel
         return $this->belongsTo(Campaign::class);
     }
 }
-

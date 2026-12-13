@@ -38,4 +38,3 @@ class Campaign extends MediaModel
         return $this->hasMany(CampaignPayment::class);
     }
 }
-

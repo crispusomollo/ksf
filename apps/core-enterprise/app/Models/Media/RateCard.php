@@ -18,4 +18,3 @@ class RateCard extends MediaModel
         return $this->hasMany(Campaign::class);
     }
 }
-

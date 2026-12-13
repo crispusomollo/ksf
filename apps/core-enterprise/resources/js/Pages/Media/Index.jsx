@@ -348,4 +348,3 @@ export default function MediaIndex({ rateCards, campaigns, permissions, reconcil
         </AuthenticatedLayout>
     );
 }
-

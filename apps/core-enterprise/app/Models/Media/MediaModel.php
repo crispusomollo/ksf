@@ -8,4 +8,3 @@ abstract class MediaModel extends Model
 {
     protected $connection = 'media_pgsql';
 }
-
