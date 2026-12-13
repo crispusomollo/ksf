@@ -26,4 +26,3 @@ class LoanProduct extends SaccoModel
         return $this->hasMany(Loan::class);
     }
 }
-

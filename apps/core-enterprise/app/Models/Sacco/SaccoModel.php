@@ -8,4 +8,3 @@ abstract class SaccoModel extends Model
 {
     protected $connection = 'sacco_pgsql';
 }
-

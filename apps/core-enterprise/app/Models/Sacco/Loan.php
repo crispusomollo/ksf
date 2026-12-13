@@ -43,4 +43,3 @@ class Loan extends SaccoModel
         return $this->hasMany(SaccoTransaction::class);
     }
 }
-

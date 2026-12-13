@@ -35,4 +35,3 @@ class SaccoMember extends SaccoModel
         return $this->hasMany(SaccoTransaction::class);
     }
 }
-

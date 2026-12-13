@@ -9,7 +9,6 @@ export default function SaccoIndex({
     members,
     products,
     loans,
-    transactions,
     permissions,
     auditTrail,
 }) {
@@ -35,6 +34,15 @@ export default function SaccoIndex({
         loan_product_id: products[0]?.id || '',
         principal_amount: '',
         term_months: 12,
+    });
+
+    const activeLoans = loans.filter((l) => l.status === 'disbursed');
+    const repayForm = useForm({
+        loan_id: activeLoans[0]?.id || '',
+        reference_number: `REPAY-${Date.now().toString().slice(-6)}`,
+        payment_method: 'mpesa',
+        amount: '',
+        transaction_date: new Date().toISOString().split('T')[0],
     });
 
     return (
@@ -70,10 +78,10 @@ export default function SaccoIndex({
                     </div>
 
                     {/* Role-Based Operations */}
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                         {permissions?.can_manage_members && (
-                            <div className="rounded-lg border bg-white p-6 shadow-sm">
-                                <h3 className="text-base font-semibold text-gray-900">Register SACCO Member</h3>
+                            <div className="rounded-lg border bg-white p-5 shadow-sm">
+                                <h3 className="text-sm font-semibold text-gray-900">Register SACCO Member</h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
@@ -82,41 +90,37 @@ export default function SaccoIndex({
                                             onSuccess: () => memberForm.reset('first_name', 'last_name', 'national_id', 'phone'),
                                         });
                                     }}
-                                    className="mt-4 space-y-3"
+                                    className="mt-3 space-y-2.5"
                                 >
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                            type="text"
-                                            placeholder="First Name"
-                                            value={memberForm.data.first_name}
-                                            onChange={(e) => memberForm.setData('first_name', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                        <input
-                                            type="text"
-                                            placeholder="Last Name"
-                                            value={memberForm.data.last_name}
-                                            onChange={(e) => memberForm.setData('last_name', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                            type="text"
-                                            placeholder="National ID"
-                                            value={memberForm.data.national_id}
-                                            onChange={(e) => memberForm.setData('national_id', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                        <input
-                                            type="text"
-                                            placeholder="Phone (2547...)"
-                                            value={memberForm.data.phone}
-                                            onChange={(e) => memberForm.setData('phone', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                    </div>
-                                    <button className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
+                                    <input
+                                        type="text"
+                                        placeholder="First Name"
+                                        value={memberForm.data.first_name}
+                                        onChange={(e) => memberForm.setData('first_name', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Last Name"
+                                        value={memberForm.data.last_name}
+                                        onChange={(e) => memberForm.setData('last_name', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="National ID"
+                                        value={memberForm.data.national_id}
+                                        onChange={(e) => memberForm.setData('national_id', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Phone (2547...)"
+                                        value={memberForm.data.phone}
+                                        onChange={(e) => memberForm.setData('phone', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <button className="w-full rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">
                                         Onboard Member
                                     </button>
                                 </form>
@@ -124,8 +128,8 @@ export default function SaccoIndex({
                         )}
 
                         {permissions?.can_record_payments && (
-                            <div className="rounded-lg border bg-white p-6 shadow-sm">
-                                <h3 className="text-base font-semibold text-gray-900">Record Deposit / Shares</h3>
+                            <div className="rounded-lg border bg-white p-5 shadow-sm">
+                                <h3 className="text-sm font-semibold text-gray-900">Record Deposit / Shares</h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
@@ -137,7 +141,7 @@ export default function SaccoIndex({
                                             },
                                         });
                                     }}
-                                    className="mt-4 space-y-3"
+                                    className="mt-3 space-y-2.5"
                                 >
                                     <select
                                         value={contribForm.data.sacco_member_id}
@@ -150,44 +154,30 @@ export default function SaccoIndex({
                                             </option>
                                         ))}
                                     </select>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <select
-                                            value={contribForm.data.type}
-                                            onChange={(e) => contribForm.setData('type', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        >
-                                            <option value="deposit">Monthly Deposit</option>
-                                            <option value="share_capital">Share Capital</option>
-                                        </select>
-                                        <input
-                                            type="text"
-                                            placeholder="M-Pesa / Ref"
-                                            value={contribForm.data.reference_number}
-                                            onChange={(e) => contribForm.setData('reference_number', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <select
-                                            value={contribForm.data.payment_method}
-                                            onChange={(e) => contribForm.setData('payment_method', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        >
-                                            <option value="mpesa">M-Pesa</option>
-                                            <option value="payroll_deduction">Staff Payroll Check-off</option>
-                                            <option value="bank_transfer">Bank Transfer</option>
-                                            <option value="cash">Cash</option>
-                                        </select>
-                                        <input
-                                            type="number"
-                                            step="0.01"
-                                            placeholder="Amount (KES)"
-                                            value={contribForm.data.amount}
-                                            onChange={(e) => contribForm.setData('amount', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                    </div>
-                                    <button className="w-full rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
+                                    <select
+                                        value={contribForm.data.type}
+                                        onChange={(e) => contribForm.setData('type', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    >
+                                        <option value="deposit">Monthly Deposit</option>
+                                        <option value="share_capital">Share Capital</option>
+                                    </select>
+                                    <input
+                                        type="text"
+                                        placeholder="M-Pesa / Ref"
+                                        value={contribForm.data.reference_number}
+                                        onChange={(e) => contribForm.setData('reference_number', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        placeholder="Amount (KES)"
+                                        value={contribForm.data.amount}
+                                        onChange={(e) => contribForm.setData('amount', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <button className="w-full rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">
                                         Post Contribution
                                     </button>
                                 </form>
@@ -195,8 +185,8 @@ export default function SaccoIndex({
                         )}
 
                         {permissions?.can_manage_members && (
-                            <div className="rounded-lg border bg-white p-6 shadow-sm">
-                                <h3 className="text-base font-semibold text-gray-900">Apply for Member Loan</h3>
+                            <div className="rounded-lg border bg-white p-5 shadow-sm">
+                                <h3 className="text-sm font-semibold text-gray-900">Apply for Member Loan</h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
@@ -205,7 +195,7 @@ export default function SaccoIndex({
                                             onSuccess: () => loanForm.reset('principal_amount'),
                                         });
                                     }}
-                                    className="mt-4 space-y-3"
+                                    className="mt-3 space-y-2.5"
                                 >
                                     <select
                                         value={loanForm.data.sacco_member_id}
@@ -232,24 +222,72 @@ export default function SaccoIndex({
                                     {loanForm.errors.principal_amount && (
                                         <p className="text-xs text-red-600">{loanForm.errors.principal_amount}</p>
                                     )}
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                            type="number"
-                                            placeholder="Principal (KES)"
-                                            value={loanForm.data.principal_amount}
-                                            onChange={(e) => loanForm.setData('principal_amount', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                        <input
-                                            type="number"
-                                            placeholder="Months"
-                                            value={loanForm.data.term_months}
-                                            onChange={(e) => loanForm.setData('term_months', e.target.value)}
-                                            className="rounded-md border-gray-300 text-sm"
-                                        />
-                                    </div>
-                                    <button className="w-full rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white">
-                                        Submit Loan Application
+                                    <input
+                                        type="number"
+                                        placeholder="Principal (KES)"
+                                        value={loanForm.data.principal_amount}
+                                        onChange={(e) => loanForm.setData('principal_amount', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <input
+                                        type="number"
+                                        placeholder="Term (Months)"
+                                        value={loanForm.data.term_months}
+                                        onChange={(e) => loanForm.setData('term_months', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <button className="w-full rounded-md bg-amber-600 px-3 py-2 text-xs font-semibold text-white">
+                                        Submit Application
+                                    </button>
+                                </form>
+                            </div>
+                        )}
+
+                        {permissions?.can_record_payments && (
+                            <div className="rounded-lg border bg-white p-5 shadow-sm">
+                                <h3 className="text-sm font-semibold text-gray-900">Record Loan Repayment</h3>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        repayForm.post(route('sacco.repayments.store'), {
+                                            preserveScroll: true,
+                                            onSuccess: () => {
+                                                repayForm.reset('amount');
+                                                repayForm.setData('reference_number', `REPAY-${Date.now().toString().slice(-6)}`);
+                                            },
+                                        });
+                                    }}
+                                    className="mt-3 space-y-2.5"
+                                >
+                                    <select
+                                        value={repayForm.data.loan_id}
+                                        onChange={(e) => repayForm.setData('loan_id', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    >
+                                        <option value="">-- Active Disbursed Loan --</option>
+                                        {activeLoans.map((l) => (
+                                            <option key={l.id} value={l.id}>
+                                                {l.loan_number} - {l.member?.first_name} (Bal: {formatKES(l.principal_balance)})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <input
+                                        type="text"
+                                        placeholder="M-Pesa / Receipt Ref"
+                                        value={repayForm.data.reference_number}
+                                        onChange={(e) => repayForm.setData('reference_number', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        placeholder="Repayment (KES)"
+                                        value={repayForm.data.amount}
+                                        onChange={(e) => repayForm.setData('amount', e.target.value)}
+                                        className="block w-full rounded-md border-gray-300 text-sm"
+                                    />
+                                    <button className="w-full rounded-md bg-teal-600 px-3 py-2 text-xs font-semibold text-white">
+                                        Post Repayment
                                     </button>
                                 </form>
                             </div>
@@ -326,4 +364,3 @@ export default function SaccoIndex({
         </AuthenticatedLayout>
     );
 }
-

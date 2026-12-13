@@ -27,7 +27,7 @@ class SaccoLedgerService
             $tx = SaccoTransaction::create([
                 'sacco_member_id' => $member->id,
                 'reference_number' => strtoupper(trim($data['reference_number'])),
-                'type' => $data['type'], // 'share_capital' or 'deposit'
+                'type' => $data['type'],
                 'payment_method' => $data['payment_method'],
                 'amount' => $amount,
                 'transaction_date' => $data['transaction_date'],
@@ -151,7 +151,6 @@ class SaccoLedgerService
                 'amount' => $amount,
             ]);
 
-            // Core GL: Debit Loans Receivable (1200), Credit Cash/M-Pesa Clearing (1000)
             RecordExternalJournalEntry::dispatch(
                 entityCode: 'SACCO',
                 referenceNumber: $tx->reference_number,
@@ -203,7 +202,6 @@ class SaccoLedgerService
                 'remaining_principal' => $loan->principal_balance,
             ]);
 
-            // Core GL: Debit Cash/M-Pesa (1000), Credit Loans Receivable (1200)
             RecordExternalJournalEntry::dispatch(
                 entityCode: 'SACCO',
                 referenceNumber: $tx->reference_number,
@@ -220,4 +218,3 @@ class SaccoLedgerService
         });
     }
 }
-

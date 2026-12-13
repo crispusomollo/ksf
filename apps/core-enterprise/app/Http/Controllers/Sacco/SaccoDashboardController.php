@@ -141,4 +141,22 @@ class SaccoDashboardController extends Controller
 
         return back()->with('success', "Loan {$loan->loan_number} disbursed and posted to Core GL.");
     }
+
+    public function storeRepayment(Request $request, SaccoLedgerService $service): RedirectResponse
+    {
+        $entity = Entity::where('code', 'SACCO')->firstOrFail();
+        abort_unless($request->user()->canRecordPayments($entity->id), 403);
+
+        $validated = $request->validate([
+            'loan_id' => ['required', 'integer'],
+            'reference_number' => ['required', 'string', 'max:50', 'unique:sacco_pgsql.sacco_transactions,reference_number'],
+            'payment_method' => ['required', 'in:mpesa,bank_transfer,cash,payroll_deduction'],
+            'amount' => ['required', 'numeric', 'min:1'],
+            'transaction_date' => ['required', 'date'],
+        ]);
+
+        $service->recordLoanRepayment($validated);
+
+        return back()->with('success', 'Loan repayment posted, audited, and queued for Core GL.');
+    }
 }
