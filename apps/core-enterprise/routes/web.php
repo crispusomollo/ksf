@@ -51,6 +51,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/config/backups', [SystemConfigController::class, 'triggerBackup'])->name('config.backups.trigger');
     Route::get('/config/backups/{filename}', [SystemConfigController::class, 'downloadBackup'])->name('config.backups.download');
 
+    Route::post('/config/accounts', [SystemConfigController::class, 'storeAccount'])->name('config.accounts.store');
+    Route::post('/config/fiscal-periods', [SystemConfigController::class, 'storeFiscalPeriod'])->name('config.periods.store');
+    Route::patch('/config/fiscal-periods/{period}/toggle', [SystemConfigController::class, 'toggleFiscalPeriod'])->name('config.periods.toggle');
+    Route::post('/config/queue/retry', [SystemConfigController::class, 'retryFailedJobs'])->name('config.queue.retry');
+    Route::delete('/config/tokens/{tokenId}', [SystemConfigController::class, 'revokeMobileToken'])->name('config.tokens.revoke');
+
 
 });
 

@@ -59,6 +59,21 @@ class SystemConfigController extends Controller
                 ->latest('id')
                 ->take(15)
                 ->get(),
+            'fiscalPeriods' => \App\Models\FiscalPeriod::with('closedByUser:id,name')
+                ->orderByDesc('period_code')
+                ->get(),
+                'queueStats' => [
+                'pending_redis_jobs' => \Illuminate\Support\Facades\Redis::llen('queues:default'),
+                'failed_jobs' => \Illuminate\Support\Facades\DB::table('failed_jobs')
+                    ->latest('failed_at')
+                    ->take(10)
+                    ->get(['id', 'uuid', 'queue', 'exception', 'failed_at']),
+                ],
+            'mobileTokens' => \Laravel\Sanctum\PersonalAccessToken::with('tokenable:id,name,email')
+                ->latest('last_used_at')
+                ->take(15)
+                ->get(['id', 'tokenable_id', 'tokenable_type', 'name', 'last_used_at', 'created_at']),
+
         ]);
     }
 
@@ -155,6 +170,26 @@ class SystemConfigController extends Controller
         ]);
 
         return back()->with('success', "Entity {$entity->name} provisioned.");
+    }
+
+        public function storeAccount(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $validated = $request->validate([
+            'account_code' => ['required', 'string', 'max:20', 'unique:chart_of_accounts,account_code'],
+            'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', 'in:asset,liability,equity,revenue,expense'],
+        ]);
+
+        $account = ChartOfAccount::create([
+            ...$validated,
+            'is_active' => true,
+        ]);
+
+        AuditService::log('config.account_created', null, ChartOfAccount::class, $account->id, $validated);
+
+        return back()->with('success', "Account {$account->account_code} added to Chart of Accounts.");
     }
 
     public function storeRoutingRule(Request $request): RedirectResponse
@@ -306,4 +341,68 @@ class SystemConfigController extends Controller
 
         return response()->download($path);
     }
+
+    public function storeFiscalPeriod(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $validated = $request->validate([
+            'period_code' => ['required', 'string', 'max:10', 'unique:fiscal_periods,period_code'],
+            'name' => ['required', 'string', 'max:50'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        $period = \App\Models\FiscalPeriod::create([...$validated, 'status' => 'open']);
+
+        AuditService::log('config.fiscal_period_created', null, \App\Models\FiscalPeriod::class, $period->id, $validated);
+
+        return back()->with('success', "Fiscal period {$period->name} created.");
+    }
+
+    public function toggleFiscalPeriod(Request $request, \App\Models\FiscalPeriod $period): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $closing = $period->status === 'open';
+        $period->update([
+            'status' => $closing ? 'closed' : 'open',
+            'closed_by' => $closing ? $request->user()->id : null,
+            'closed_at' => $closing ? now() : null,
+        ]);
+
+        AuditService::log(
+            $closing ? 'config.fiscal_period_closed' : 'config.fiscal_period_reopened',
+            null,
+            \App\Models\FiscalPeriod::class,
+            $period->id,
+            ['period_code' => $period->period_code, 'status' => $period->status]
+        );
+
+        return back()->with('success', "Period {$period->name} is now {$period->status}.");
+    }
+
+    public function retryFailedJobs(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        \Illuminate\Support\Facades\Artisan::call('queue:retry', ['id' => ['all']]);
+        AuditService::log('config.queue_retried', null);
+
+        return back()->with('success', 'All failed queue jobs re-dispatched to Redis.');
+    }
+
+    public function revokeMobileToken(Request $request, int $tokenId): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $token = \Laravel\Sanctum\PersonalAccessToken::findOrFail($tokenId);
+        $device = $token->name;
+        $token->delete();
+
+        AuditService::log('config.mobile_token_revoked', null, null, $tokenId, ['device' => $device]);
+
+        return back()->with('success', "Mobile session ({$device}) revoked.");
+    }
+
 }

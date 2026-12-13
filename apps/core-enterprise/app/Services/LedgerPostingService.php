@@ -21,6 +21,7 @@ class LedgerPostingService
      * @param string $sourceModule
      */
     public function postEntry(
+
         string $entityCode,
         string $referenceNumber,
         string $description,
@@ -28,6 +29,18 @@ class LedgerPostingService
         array $lines,
         string $sourceModule = 'core'
     ): JournalEntry {
+
+        $closedPeriod = \App\Models\FiscalPeriod::where('status', 'closed')
+            ->where('start_date', '<=', $entryDate)
+            ->where('end_date', '>=', $entryDate)
+            ->first();
+
+        if ($closedPeriod) {
+            throw new InvalidArgumentException(
+                "Accounting period {$closedPeriod->name} ({$closedPeriod->period_code}) is CLOSED by Audit. Entries cannot be posted to {$entryDate}."
+            );
+        }
+        
         if (count($lines) < 2) {
             throw new InvalidArgumentException('A journal entry requires at least two lines.');
         }

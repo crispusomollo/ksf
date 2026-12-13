@@ -4,7 +4,9 @@ import { useState } from 'react';
 
 const TABS = [
     { id: 'entities', label: 'Entities, Branches & Routing' },
+    { id: 'coa', label: 'Chart of Accounts & Periods' },
     { id: 'users', label: 'Users & RBAC' },
+    { id: 'queues', label: 'Queues & Mobile Devices' },
     { id: 'monitoring', label: 'System Monitoring & Health' },
     { id: 'backups', label: 'Backup & Recovery' },
     { id: 'appearance', label: 'Reports & UI Theme' },
@@ -20,6 +22,9 @@ export default function ConfigIndex({
     settings,
     telemetry,
     auditTrail,
+    fiscalPeriods,
+    queueStats,
+    mobileTokens,
 }) {
     const [activeTab, setActiveTab] = useState('entities');
 
@@ -33,6 +38,14 @@ export default function ConfigIndex({
         credit_account_id: accounts[0]?.id || '',
         source_module: 'core',
         description: '',
+    });
+
+    const accountForm = useForm({ account_code: '', name: '', type: 'revenue' });
+    const periodForm = useForm({
+        period_code: '2026-12',
+        name: 'December 2026',
+        start_date: '2026-12-01',
+        end_date: '2026-12-31',
     });
 
     const newUserForm = useForm({ name: '', email: '', password: '' });
@@ -62,6 +75,7 @@ export default function ConfigIndex({
     });
 
     return (
+
         <AuthenticatedLayout
             header={
                 <div>
@@ -280,6 +294,190 @@ export default function ConfigIndex({
                             )}
                         </div>
                     )}
+
+                    {/* TAB: Chart of Accounts & Fiscal Periods */}
+{activeTab === 'coa' && isGroupAdmin && (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 className="text-base font-semibold text-gray-900">Group Chart of Accounts</h3>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    accountForm.post(route('config.accounts.store'), {
+                        preserveScroll: true,
+                        onSuccess: () => accountForm.reset('account_code', 'name'),
+                    });
+                }}
+                className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-4"
+            >
+                <input
+                    type="text"
+                    placeholder="Code (5200)"
+                    value={accountForm.data.account_code}
+                    onChange={(e) => accountForm.setData('account_code', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm"
+                />
+                <input
+                    type="text"
+                    placeholder="Account Name"
+                    value={accountForm.data.name}
+                    onChange={(e) => accountForm.setData('name', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm sm:col-span-2"
+                />
+                <select
+                    value={accountForm.data.type}
+                    onChange={(e) => accountForm.setData('type', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm"
+                >
+                    <option value="asset">Asset</option>
+                    <option value="liability">Liability</option>
+                    <option value="equity">Equity</option>
+                    <option value="revenue">Revenue</option>
+                    <option value="expense">Expense</option>
+                </select>
+                <button className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white sm:col-span-4">
+                    Add GL Account
+                </button>
+            </form>
+            <div className="mt-4 max-h-72 divide-y overflow-y-auto border-t text-xs">
+                {accounts.map((a) => (
+                    <div key={a.id} className="flex justify-between py-2">
+                        <span><strong className="font-mono">{a.account_code}</strong> — {a.name}</span>
+                        <span className="uppercase text-gray-500">{a.type}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+
+        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 className="text-base font-semibold text-gray-900">Accounting Fiscal Periods (Audit Cutoff)</h3>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    periodForm.post(route('config.periods.store'), { preserveScroll: true });
+                }}
+                className="mt-4 grid grid-cols-2 gap-2"
+            >
+                <input
+                    type="text"
+                    placeholder="Code (2026-12)"
+                    value={periodForm.data.period_code}
+                    onChange={(e) => periodForm.setData('period_code', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm"
+                />
+                <input
+                    type="text"
+                    placeholder="Label (December 2026)"
+                    value={periodForm.data.name}
+                    onChange={(e) => periodForm.setData('name', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm"
+                />
+                <input
+                    type="date"
+                    value={periodForm.data.start_date}
+                    onChange={(e) => periodForm.setData('start_date', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm"
+                />
+                <input
+                    type="date"
+                    value={periodForm.data.end_date}
+                    onChange={(e) => periodForm.setData('end_date', e.target.value)}
+                    className="rounded-md border-gray-300 text-sm"
+                />
+                <button className="col-span-2 rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white">
+                    Define Fiscal Period
+                </button>
+            </form>
+            <div className="mt-4 divide-y border-t text-xs">
+                {fiscalPeriods?.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between py-2.5">
+                        <div>
+                            <div className="font-semibold text-gray-900">{p.name} ({p.period_code})</div>
+                            <div className="text-gray-500">{p.start_date?.slice(0, 10)} to {p.end_date?.slice(0, 10)}</div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => router.patch(route('config.periods.toggle', p.id), {}, { preserveScroll: true })}
+                            className={`rounded px-3 py-1 font-semibold ${
+                                p.status === 'open'
+                                    ? 'bg-emerald-100 text-emerald-800 hover:bg-rose-100 hover:text-rose-800'
+                                    : 'bg-rose-100 text-rose-800 hover:bg-emerald-100 hover:text-emerald-800'
+                            }`}
+                        >
+                            {p.status === 'open' ? 'OPEN (Click to Lock)' : 'CLOSED (Audit Locked)'}
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </div>
+    </div>
+)}
+
+{/* TAB: Queue Workers & Mobile Devices */}
+{activeTab === 'queues' && isGroupAdmin && (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold text-gray-900">Redis Event Bus & Failed Jobs</h3>
+                <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                    Pending Queue: {queueStats?.pending_redis_jobs ?? 0}
+                </span>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">
+                Monitors M-Pesa C2B callbacks and cross-database ledger sync jobs.
+            </p>
+            {queueStats?.failed_jobs?.length > 0 ? (
+                <div className="mt-4 space-y-2">
+                    <button
+                        type="button"
+                        onClick={() => router.post(route('config.queue.retry'), {}, { preserveScroll: true })}
+                        className="rounded bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                        Retry All Failed Jobs ({queueStats.failed_jobs.length})
+                    </button>
+                    {queueStats.failed_jobs.map((job) => (
+                        <div key={job.id} className="rounded border border-rose-200 bg-rose-50 p-2 text-xs">
+                            <div className="font-mono font-bold text-rose-800">Job #{job.id} • {job.failed_at}</div>
+                            <div className="truncate text-rose-700">{job.exception}</div>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <p className="mt-6 rounded bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                    Zero failed jobs. All M-Pesa and domain ledger events processed cleanly.
+                </p>
+            )}
+        </div>
+
+        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 className="text-base font-semibold text-gray-900">Active Mobile App Sessions (Sanctum)</h3>
+            <div className="mt-4 divide-y text-xs">
+                {mobileTokens?.length === 0 ? (
+                    <p className="text-gray-400">No active mobile device tokens issued.</p>
+                ) : (
+                    mobileTokens?.map((t) => (
+                        <div key={t.id} className="flex items-center justify-between py-2.5">
+                            <div>
+                                <div className="font-semibold text-gray-900">{t.name}</div>
+                                <div className="text-gray-500">
+                                    User: {t.tokenable?.name} • Last used: {t.last_used_at || 'Never'}
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => router.delete(route('config.tokens.revoke', t.id), { preserveScroll: true })}
+                                className="rounded bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100"
+                            >
+                                Revoke Device
+                            </button>
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+    </div>
+)}
+
 
                     {/* TAB 2: Users & RBAC */}
                     {activeTab === 'users' && (
