@@ -30,6 +30,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Dashboard
                                 </NavLink>
+
+                                <NavLink href={route('church.index')} active={route().current('church.*')}>
+                                    Church & Congregations
+                                </NavLink>
+
                             </div>
                         </div>
 

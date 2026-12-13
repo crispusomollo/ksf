@@ -22,6 +22,11 @@ class Pledge extends ChurchModel
         'due_date' => 'date',
     ];
 
+    public function congregation(): BelongsTo
+    {
+        return $this->belongsTo(Congregation::class);
+    }
+
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);

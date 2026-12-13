@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChurchApiController;
 use App\Http\Controllers\Api\MpesaWebhookController;
 
 Route::get('/user', function (Request $request) {
@@ -19,6 +20,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        Route::get('/church/overview', [ChurchApiController::class, 'overview']);
+        Route::post('/church/givings', [ChurchApiController::class, 'recordGiving']);
+
     });
 
 });
