@@ -46,6 +46,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                 <NavLink href={route('sacco.index')} active={route().current('sacco.*')}>
                                     SACCO
                                 </NavLink>
+
+                                <NavLink href={route('ops.index')} active={route().current('ops.*')}>
+    Fleet & Procurement
+</NavLink>
+
                                 
                                 <NavLink href={route('config.index')} active={route().current('config.*')}>
                                     System Setup

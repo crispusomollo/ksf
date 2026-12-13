@@ -11,6 +11,7 @@ use App\Http\Controllers\PrayerMtn\PrayerMtnDashboardController;
 use App\Http\Controllers\SystemConfigController;
 use App\Http\Controllers\Media\MediaDashboardController;
 use App\Http\Controllers\Sacco\SaccoDashboardController;
+use App\Http\Controllers\OperationsHubController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -69,6 +70,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/sacco/contributions', [SaccoDashboardController::class, 'storeContribution'])->name('sacco.contributions.store');
     Route::post('/sacco/loans', [SaccoDashboardController::class, 'storeLoan'])->name('sacco.loans.store');
     Route::post('/sacco/loans/{loan}/disburse', [SaccoDashboardController::class, 'disburseLoan'])->name('sacco.loans.disburse');
+    Route::post('/sacco/repayments', [SaccoDashboardController::class, 'storeRepayment'])->name('sacco.repayments.store');
+
+    Route::get('/fleet-procurement', [OperationsHubController::class, 'index'])->name('ops.index');
+    Route::post('/fleet-procurement/vehicles', [OperationsHubController::class, 'storeVehicle'])->name('ops.vehicles.store');
+    Route::post('/fleet-procurement/trips', [OperationsHubController::class, 'dispatchTrip'])->name('ops.trips.store');
+    Route::patch('/fleet-procurement/trips/{trip}/complete', [OperationsHubController::class, 'completeTrip'])->name('ops.trips.complete');
+    Route::post('/fleet-procurement/fuel', [OperationsHubController::class, 'storeFuel'])->name('ops.fuel.store');
+    Route::post('/fleet-procurement/suppliers', [OperationsHubController::class, 'storeSupplier'])->name('ops.suppliers.store');
+    Route::post('/fleet-procurement/requisitions', [OperationsHubController::class, 'storeRequisition'])->name('ops.requisitions.store');
+    Route::post('/fleet-procurement/requisitions/{requisition}/approve', [OperationsHubController::class, 'approveRequisition'])->name('ops.requisitions.approve');
+    Route::post('/fleet-procurement/requisitions/{requisition}/receive', [OperationsHubController::class, 'receiveGrn'])->name('ops.requisitions.receive');
+
 
 });
 
