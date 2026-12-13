@@ -14,7 +14,8 @@ use InvalidArgumentException;
 
 class DashboardController extends Controller
 {
-    public function index(): Response
+    //public function index(): Response
+    public function index(Request $request): Response
     {
         $entities = Entity::where('is_active', true)
             ->orderBy('id')
