@@ -74,4 +74,31 @@ class User extends Authenticatable
             ->exists();
     }
 
+    public function hasEntityRole(int $entityId, array $roles): bool
+    {
+        if ($this->isGroupAdmin()) {
+            return true;
+        }
+
+        return $this->entityRoles()
+            ->where('entity_id', $entityId)
+            ->whereIn('role', $roles)
+            ->exists();
+    }
+
+    public function canConfigureEntity(int $entityId): bool
+    {
+        return $this->hasEntityRole($entityId, ['entity_manager']);
+    }
+
+    public function canManageOperations(int $entityId): bool
+    {
+        return $this->hasEntityRole($entityId, ['entity_manager', 'clerk']);
+    }
+
+    public function canRecordPayments(int $entityId): bool
+    {
+        return $this->hasEntityRole($entityId, ['entity_manager', 'finance_officer', 'cashier']);
+    }
+
 }

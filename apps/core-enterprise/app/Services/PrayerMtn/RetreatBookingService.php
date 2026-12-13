@@ -14,7 +14,7 @@ use InvalidArgumentException;
 
 class RetreatBookingService
 {
-    public function createBooking(array $data): Booking
+    /*public function createBooking(array $data): Booking
     {
         $facility = Facility::findOrFail($data['facility_id']);
         $checkIn = Carbon::parse($data['check_in_date']);
@@ -49,7 +49,60 @@ class RetreatBookingService
         ]);
 
         return $booking;
+    }*/
+
+    public function createBooking(array $data): Booking
+    {
+        $facility = Facility::findOrFail($data['facility_id']);
+        $checkIn = Carbon::parse($data['check_in_date'])->toDateString();
+        $checkOut = Carbon::parse($data['check_out_date'])->toDateString();
+
+        // Prevent double-booking on overlapping dates
+        $conflict = Booking::where('facility_id', $facility->id)
+            ->whereIn('status', ['pending', 'confirmed', 'checked_in'])
+            ->where(function ($q) use ($checkIn, $checkOut) {
+                $q->where('check_in_date', '<', $checkOut)
+                ->where('check_out_date', '>', $checkIn);
+            })
+            ->first();
+
+        if ($conflict) {
+            throw new InvalidArgumentException(
+                "{$facility->name} is already booked ({$conflict->booking_reference}) from {$conflict->check_in_date->toDateString()} to {$conflict->check_out_date->toDateString()}."
+            );
+        }
+
+        $nights = max(1, Carbon::parse($checkIn)->diffInDays(Carbon::parse($checkOut)));
+        $totalAmount = (float) $facility->rate_per_night * $nights;
+
+        $nextSeq = (Booking::max('id') ?? 0) + 1;
+        $bookingRef = sprintf('MTN-%s-%04d', date('Y'), $nextSeq);
+
+        $booking = Booking::create([
+            'facility_id' => $facility->id,
+            'booking_reference' => $bookingRef,
+            'guest_or_group_name' => $data['guest_or_group_name'],
+            'phone' => $data['phone'],
+            'source_entity_code' => $data['source_entity_code'] ?? null,
+            'guests_count' => $data['guests_count'] ?? 1,
+            'check_in_date' => $checkIn,
+            'check_out_date' => $checkOut,
+            'total_amount' => $totalAmount,
+            'amount_paid' => 0,
+            'status' => 'pending',
+        ]);
+
+        $entityId = Entity::where('code', 'PRAYER_MTN')->value('id');
+        AuditService::log('prayer_mtn.booking_created', $entityId, Booking::class, $booking->id, [
+            'booking_reference' => $bookingRef,
+            'facility' => $facility->code,
+            'guest' => $booking->guest_or_group_name,
+            'total_amount' => $totalAmount,
+        ]);
+
+        return $booking;
     }
+
 
     public function recordPayment(array $data): BookingPayment
     {
