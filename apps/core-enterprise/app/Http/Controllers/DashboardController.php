@@ -18,6 +18,7 @@ class DashboardController extends Controller
     {
         $entities = Entity::where('is_active', true)
             ->orderBy('id')
+            ->whereIn('id', $request->user()->accessibleEntityIds())
             ->get()
             ->map(function (Entity $entity) {
                 $totals = $entity->journalEntries()
@@ -43,6 +44,7 @@ class DashboardController extends Controller
         $recentEntries = JournalEntry::with(['entity:id,code,name', 'lines.account:id,account_code,name'])
             ->latest('entry_date')
             ->latest('id')
+            ->whereIn('id', $request->user()->accessibleEntityIds())
             ->take(10)
             ->get();
 
