@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChurchApiController;
 use App\Http\Controllers\Api\V1\PrayerMtnApiController;
 use App\Http\Controllers\Api\MpesaWebhookController;
+use App\Http\Controllers\Api\V1\MediaApiController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -28,6 +29,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/prayer-mountain/overview', [PrayerMtnApiController::class, 'overview']);
         Route::post('/prayer-mountain/bookings', [PrayerMtnApiController::class, 'createBooking']);
 
+        Route::get('/media/overview', [MediaApiController::class, 'overview']);
+        Route::post('/media/campaigns', [MediaApiController::class, 'scheduleCampaign']);
 
     });
 

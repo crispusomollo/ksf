@@ -9,6 +9,7 @@ use Inertia\Inertia;
 use App\Http\Controllers\Church\ChurchDashboardController;
 use App\Http\Controllers\PrayerMtn\PrayerMtnDashboardController;
 use App\Http\Controllers\SystemConfigController;
+use App\Http\Controllers\Media\MediaDashboardController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -56,6 +57,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/config/fiscal-periods/{period}/toggle', [SystemConfigController::class, 'toggleFiscalPeriod'])->name('config.periods.toggle');
     Route::post('/config/queue/retry', [SystemConfigController::class, 'retryFailedJobs'])->name('config.queue.retry');
     Route::delete('/config/tokens/{tokenId}', [SystemConfigController::class, 'revokeMobileToken'])->name('config.tokens.revoke');
+
+    Route::get('/media', [MediaDashboardController::class, 'index'])->name('media.index');
+    Route::post('/media/rate-cards', [MediaDashboardController::class, 'storeRateCard'])->name('media.rates.store');
+    Route::post('/media/campaigns', [MediaDashboardController::class, 'storeCampaign'])->name('media.campaigns.store');
+    Route::post('/media/payments', [MediaDashboardController::class, 'storePayment'])->name('media.payments.store');
 
 
 });
