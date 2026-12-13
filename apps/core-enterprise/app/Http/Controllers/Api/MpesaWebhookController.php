@@ -51,7 +51,7 @@ class MpesaWebhookController extends Controller
      *
      * @return array{0: string, 1: string, 2: string}
      */
-    private function resolveRouting(string $billRef): array
+    /*private function resolveRouting(string $billRef): array
     {
         $prefix = strtoupper(strtok($billRef, '-_ ') ?: '');
 
@@ -64,5 +64,34 @@ class MpesaWebhookController extends Controller
             'MEDIA', 'AD' => ['MEDIA', '4200', 'operations'],
             default => ['CHURCH', '4100', 'operations'],
         };
+    }*/
+
+    private function resolveRouting(string $billRef): array
+    {
+        $prefix = strtoupper(strtok($billRef, '-_ ') ?: '');
+
+        $rule = \App\Models\PaymentRoutingRule::with(['entity', 'creditAccount'])
+            ->where('prefix', $prefix)
+            ->where('is_active', true)
+            ->first();
+
+        if ($rule) {
+            return [
+                $rule->entity->code,
+                $rule->creditAccount->account_code,
+                $rule->source_module,
+            ];
+        }
+
+        return match ($prefix) {
+            'SACCO' => ['SACCO', '2000', 'sacco'],
+            'SCH', 'SCHOOL' => ['SCHOOL', '4000', 'school'],
+            'INST', 'TVET' => ['INSTITUTE', '4000', 'school'],
+            'MTN', 'PRAYER' => ['PRAYER_MTN', '4100', 'prayer_mtn'],
+            'PROP', 'RENT' => ['PROPERTY', '4200', 'property'],
+            'MEDIA', 'AD' => ['MEDIA', '4200', 'media'],
+            default => ['CHURCH', '4100', 'church'],
+        };
     }
+
 }

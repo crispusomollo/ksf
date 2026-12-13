@@ -37,7 +37,12 @@ export default function AuthenticatedLayout({ header, children }) {
 
                                 <NavLink href={route('prayer-mtn.index')} active={route().current('prayer-mtn.*')}>
                                     Prayer Mountain
+                                </NavLink> 
+                                
+                                <NavLink href={route('config.index')} active={route().current('config.*')}>
+                                    System Setup
                                 </NavLink>
+
 
                             </div>
                         </div>

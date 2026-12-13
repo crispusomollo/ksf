@@ -8,6 +8,7 @@ use Inertia\Inertia;
 
 use App\Http\Controllers\Church\ChurchDashboardController;
 use App\Http\Controllers\PrayerMtn\PrayerMtnDashboardController;
+use App\Http\Controllers\SystemConfigController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -34,6 +35,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/prayer-mountain/facilities', [PrayerMtnDashboardController::class, 'storeFacility'])->name('prayer-mtn.facilities.store');
     Route::post('/prayer-mountain/bookings', [PrayerMtnDashboardController::class, 'storeBooking'])->name('prayer-mtn.bookings.store');
     Route::post('/prayer-mountain/payments', [PrayerMtnDashboardController::class, 'storePayment'])->name('prayer-mtn.payments.store');
+
+    Route::get('/config', [SystemConfigController::class, 'index'])->name('config.index');
+    Route::post('/config/entities', [SystemConfigController::class, 'storeEntity'])->name('config.entities.store');
+    Route::post('/config/accounts', [SystemConfigController::class, 'storeAccount'])->name('config.accounts.store');
+    Route::post('/config/routing-rules', [SystemConfigController::class, 'storeRoutingRule'])->name('config.routing.store');
+    Route::post('/config/congregations', [SystemConfigController::class, 'storeCongregation'])->name('config.congregations.store');
+    Route::post('/config/ministries', [SystemConfigController::class, 'storeMinistry'])->name('config.ministries.store');
+    Route::post('/config/roles', [SystemConfigController::class, 'assignRole'])->name('config.roles.store');
 
 
 });
