@@ -99,18 +99,31 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        'church_pgsql' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5435'),
+            'database' => env('CHURCH_DB_DATABASE', 'church_db'),
+            'username' => env('DB_USERNAME', 'enterprise_admin'),
+            'password' => env('DB_PASSWORD', 'StrongPassword123!'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'sacco_pgsql' => [
-    'driver' => 'pgsql',
-    'host' => env('DB_HOST', '127.0.0.1'),
-    'port' => env('DB_PORT', '5432'),
-    'database' => env('SACCO_DB_DATABASE', 'sacco_db'),
-    'username' => env('DB_USERNAME', 'enterprise_admin'),
-    'password' => env('DB_PASSWORD', 'StrongPassword123!'),
-    'charset' => 'utf8',
-    'prefix' => '',
-    'schema' => 'public',
-    'sslmode' => 'prefer',
-],
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5435'),
+            'database' => env('SACCO_DB_DATABASE', 'sacco_db'),
+            'username' => env('DB_USERNAME', 'enterprise_admin'),
+            'password' => env('DB_PASSWORD', 'StrongPassword123!'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
 
 
         'sqlsrv' => [
