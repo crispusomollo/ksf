@@ -35,6 +35,10 @@ export default function AuthenticatedLayout({ header, children }) {
                                     Church & Congregations
                                 </NavLink>
 
+                                <NavLink href={route('prayer-mtn.index')} active={route().current('prayer-mtn.*')}>
+                                    Prayer Mountain
+                                </NavLink>
+
                             </div>
                         </div>
 

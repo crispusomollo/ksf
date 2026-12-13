@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChurchApiController;
+use App\Http\Controllers\Api\V1\PrayerMtnApiController;
 use App\Http\Controllers\Api\MpesaWebhookController;
 
 Route::get('/user', function (Request $request) {
@@ -23,6 +24,10 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/church/overview', [ChurchApiController::class, 'overview']);
         Route::post('/church/givings', [ChurchApiController::class, 'recordGiving']);
+
+        Route::get('/prayer-mountain/overview', [PrayerMtnApiController::class, 'overview']);
+        Route::post('/prayer-mountain/bookings', [PrayerMtnApiController::class, 'createBooking']);
+
 
     });
 

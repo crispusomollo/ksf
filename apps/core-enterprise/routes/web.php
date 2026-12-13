@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 use App\Http\Controllers\Church\ChurchDashboardController;
+use App\Http\Controllers\PrayerMtn\PrayerMtnDashboardController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -29,7 +30,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/church/members', [ChurchDashboardController::class, 'storeMember'])->name('church.members.store');
     Route::post('/church/givings', [ChurchDashboardController::class, 'storeGiving'])->name('church.givings.store');
 
-    
+    Route::get('/prayer-mountain', [PrayerMtnDashboardController::class, 'index'])->name('prayer-mtn.index');
+    Route::post('/prayer-mountain/facilities', [PrayerMtnDashboardController::class, 'storeFacility'])->name('prayer-mtn.facilities.store');
+    Route::post('/prayer-mountain/bookings', [PrayerMtnDashboardController::class, 'storeBooking'])->name('prayer-mtn.bookings.store');
+    Route::post('/prayer-mountain/payments', [PrayerMtnDashboardController::class, 'storePayment'])->name('prayer-mtn.payments.store');
+
+
 });
 
 require __DIR__.'/auth.php';
