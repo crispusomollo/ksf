@@ -1,5 +1,14 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+
+const TABS = [
+    { id: 'entities', label: 'Entities, Branches & Routing' },
+    { id: 'users', label: 'Users & RBAC' },
+    { id: 'monitoring', label: 'System Monitoring & Health' },
+    { id: 'backups', label: 'Backup & Recovery' },
+    { id: 'appearance', label: 'Reports & UI Theme' },
+];
 
 export default function ConfigIndex({
     isGroupAdmin,
@@ -8,10 +17,16 @@ export default function ConfigIndex({
     routingRules,
     congregations,
     users,
+    settings,
+    telemetry,
     auditTrail,
 }) {
+    const [activeTab, setActiveTab] = useState('entities');
+
+    // Forms
     const entityForm = useForm({ code: '', name: '' });
-    const accountForm = useForm({ account_code: '', name: '', type: 'revenue' });
+    const branchForm = useForm({ code: '', name: '', location: '' });
+    const ministryForm = useForm({ congregation_id: congregations[0]?.id || '', name: '', type: 'ministry' });
     const routingForm = useForm({
         prefix: '',
         entity_id: entities[0]?.id || '',
@@ -19,16 +34,31 @@ export default function ConfigIndex({
         source_module: 'core',
         description: '',
     });
-    const branchForm = useForm({ code: '', name: '', location: '' });
-    const ministryForm = useForm({
-        congregation_id: congregations[0]?.id || '',
-        name: '',
-        type: 'ministry',
-    });
+
+    const newUserForm = useForm({ name: '', email: '', password: '' });
     const roleForm = useForm({
         user_id: users[0]?.id || '',
         entity_id: entities[0]?.id || '',
         role: 'cashier',
+    });
+
+    const backupForm = useForm({ database: 'ALL' });
+
+    const themeForm = useForm({
+        group: 'theme',
+        key: 'ui_theme',
+        value: settings?.theme || { org_name: 'Enterprise Ecosystem', primary_color: 'indigo', sidebar_mode: 'light' },
+    });
+
+    const reportForm = useForm({
+        group: 'reports',
+        key: 'report_config',
+        value: settings?.reports || {
+            fiscal_year_start: '01-01',
+            default_currency: 'KES',
+            require_auditor_signoff: true,
+            auto_email_daily_digest: false,
+        },
     });
 
     return (
@@ -36,110 +66,173 @@ export default function ConfigIndex({
             header={
                 <div>
                     <h2 className="text-xl font-semibold text-gray-800">
-                        System Configuration & Access Control Hub
+                        System Configuration, Governance & Telemetry Hub
                     </h2>
                     <p className="text-xs text-gray-500">
-                        Dynamically provision entities, branches, ministries, M-Pesa routing rules, and user resource roles without code changes.
+                        Manage entities, users, RBAC permissions, server health, backups, and system preferences.
                     </p>
                 </div>
             }
         >
-            <Head title="System Setup & RBAC" />
+            <Head title="System Setup & Governance" />
 
             <div className="py-8">
-                <div className="mx-auto max-w-7xl space-y-8 sm:px-6 lg:px-8">
-                    {/* Row 1: User Resource Role Assignment & M-Pesa Dynamic Routing */}
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        {/* Assign User Resource Roles */}
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                            <h3 className="text-base font-semibold text-gray-900">
-                                Assign User Resource Permissions (RBAC)
-                            </h3>
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    roleForm.post(route('config.roles.store'), { preserveScroll: true });
-                                }}
-                                className="mt-4 space-y-3"
+                <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
+                    {/* Navigation Tabs */}
+                    <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+                        {TABS.map((tab) => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+                                    activeTab === tab.id
+                                        ? 'bg-indigo-600 text-white shadow-sm'
+                                        : 'bg-white text-gray-600 hover:bg-gray-100'
+                                }`}
                             >
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                    <select
-                                        value={roleForm.data.user_id}
-                                        onChange={(e) => roleForm.setData('user_id', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    >
-                                        {users.map((u) => (
-                                            <option key={u.id} value={u.id}>{u.name}</option>
-                                        ))}
-                                    </select>
-                                    <select
-                                        value={roleForm.data.entity_id}
-                                        onChange={(e) => roleForm.setData('entity_id', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    >
-                                        {isGroupAdmin && <option value="">-- Group-Wide --</option>}
-                                        {entities.map((ent) => (
-                                            <option key={ent.id} value={ent.id}>{ent.code} - {ent.name}</option>
-                                        ))}
-                                    </select>
-                                    <select
-                                        value={roleForm.data.role}
-                                        onChange={(e) => roleForm.setData('role', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    >
-                                        {isGroupAdmin && <option value="group_admin">Group Admin (All)</option>}
-                                        <option value="entity_manager">Entity / Facility Manager</option>
-                                        <option value="finance_officer">Finance Officer</option>
-                                        <option value="cashier">Cashier (Payments Only)</option>
-                                        <option value="clerk">Booking / Ops Clerk</option>
-                                        <option value="auditor">Internal Auditor (Read-Only)</option>
-                                    </select>
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={roleForm.processing}
-                                    className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
-                                >
-                                    Assign Role
-                                </button>
-                            </form>
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
 
-                            <div className="mt-4 divide-y divide-gray-100 border-t pt-3 text-xs">
-                                {users.map((u) => (
-                                    <div key={u.id} className="flex flex-wrap items-center justify-between py-2">
-                                        <span className="font-medium text-gray-800">{u.name} ({u.email})</span>
-                                        <div className="flex flex-wrap gap-1">
-                                            {u.entity_roles?.map((r) => (
-                                                <span
-                                                    key={r.id}
-                                                    className="rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700"
-                                                >
-                                                    {r.entity ? r.entity.code : 'GROUP'}: {r.role}
-                                                </span>
-                                            ))}
-                                        </div>
+                    {/* TAB 1: Entities, Branches & M-Pesa Routing */}
+                    {activeTab === 'entities' && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                                {isGroupAdmin && (
+                                    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                        <h3 className="text-base font-semibold text-gray-900">Provision New Entity</h3>
+                                        <form
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                entityForm.post(route('config.entities.store'), {
+                                                    preserveScroll: true,
+                                                    onSuccess: () => entityForm.reset(),
+                                                });
+                                            }}
+                                            className="mt-4 space-y-3"
+                                        >
+                                            <input
+                                                type="text"
+                                                placeholder="Entity Code (e.g. CLINIC)"
+                                                value={entityForm.data.code}
+                                                onChange={(e) => entityForm.setData('code', e.target.value)}
+                                                className="block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="Entity Full Name"
+                                                value={entityForm.data.name}
+                                                onChange={(e) => entityForm.setData('name', e.target.value)}
+                                                className="block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                            <button className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white">
+                                                Create Entity
+                                            </button>
+                                        </form>
                                     </div>
-                                ))}
-                            </div>
-                        </div>
+                                )}
 
-                        {/* Dynamic M-Pesa Paybill Routing Rules */}
-                        {isGroupAdmin && (
-                            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                                <h3 className="text-base font-semibold text-gray-900">
-                                    Dynamic M-Pesa Paybill Prefix Routing
-                                </h3>
-                                <form
-                                    onSubmit={(e) => {
-                                        e.preventDefault();
-                                        routingForm.post(route('config.routing.store'), {
-                                            preserveScroll: true,
-                                            onSuccess: () => routingForm.reset('prefix', 'description'),
-                                        });
-                                    }}
-                                    className="mt-4 space-y-3"
-                                >
-                                    <div className="grid grid-cols-3 gap-2">
+                                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                    <h3 className="text-base font-semibold text-gray-900">Add Church Branch</h3>
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            branchForm.post(route('config.congregations.store'), {
+                                                preserveScroll: true,
+                                                onSuccess: () => branchForm.reset(),
+                                            });
+                                        }}
+                                        className="mt-4 space-y-3"
+                                    >
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Code (MAMBOLEO)"
+                                                value={branchForm.data.code}
+                                                onChange={(e) => branchForm.setData('code', e.target.value)}
+                                                className="rounded-md border-gray-300 text-sm"
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="Location"
+                                                value={branchForm.data.location}
+                                                onChange={(e) => branchForm.setData('location', e.target.value)}
+                                                className="rounded-md border-gray-300 text-sm"
+                                            />
+                                        </div>
+                                        <input
+                                            type="text"
+                                            placeholder="Congregation Name"
+                                            value={branchForm.data.name}
+                                            onChange={(e) => branchForm.setData('name', e.target.value)}
+                                            className="block w-full rounded-md border-gray-300 text-sm"
+                                        />
+                                        <button className="w-full rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white">
+                                            Add Congregation
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                    <h3 className="text-base font-semibold text-gray-900">Add Ministry / Home Cell</h3>
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            ministryForm.post(route('config.ministries.store'), {
+                                                preserveScroll: true,
+                                                onSuccess: () => ministryForm.reset('name'),
+                                            });
+                                        }}
+                                        className="mt-4 space-y-3"
+                                    >
+                                        <select
+                                            value={ministryForm.data.congregation_id}
+                                            onChange={(e) => ministryForm.setData('congregation_id', e.target.value)}
+                                            className="block w-full rounded-md border-gray-300 text-sm"
+                                        >
+                                            {congregations.map((c) => (
+                                                <option key={c.id} value={c.id}>{c.name}</option>
+                                            ))}
+                                        </select>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Name"
+                                                value={ministryForm.data.name}
+                                                onChange={(e) => ministryForm.setData('name', e.target.value)}
+                                                className="rounded-md border-gray-300 text-sm"
+                                            />
+                                            <select
+                                                value={ministryForm.data.type}
+                                                onChange={(e) => ministryForm.setData('type', e.target.value)}
+                                                className="rounded-md border-gray-300 text-sm"
+                                            >
+                                                <option value="ministry">Ministry</option>
+                                                <option value="home_cell">Home Cell</option>
+                                                <option value="department">Department</option>
+                                            </select>
+                                        </div>
+                                        <button className="w-full rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white">
+                                            Add Ministry / Cell
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            {isGroupAdmin && (
+                                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                    <h3 className="text-base font-semibold text-gray-900">Dynamic M-Pesa Paybill Prefix Routing</h3>
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            routingForm.post(route('config.routing.store'), {
+                                                preserveScroll: true,
+                                                onSuccess: () => routingForm.reset('prefix', 'description'),
+                                            });
+                                        }}
+                                        className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5"
+                                    >
                                         <input
                                             type="text"
                                             placeholder="Prefix (e.g. ROOF)"
@@ -162,187 +255,442 @@ export default function ConfigIndex({
                                             className="rounded-md border-gray-300 text-sm"
                                         >
                                             {accounts.map((acc) => (
-                                                <option key={acc.id} value={acc.id}>
-                                                    {acc.account_code} - {acc.name}
-                                                </option>
+                                                <option key={acc.id} value={acc.id}>{acc.account_code} - {acc.name}</option>
                                             ))}
                                         </select>
-                                    </div>
-                                    <div className="flex gap-2">
                                         <input
                                             type="text"
-                                            placeholder="Description (e.g. Sanctuary Roof Project)"
+                                            placeholder="Description"
                                             value={routingForm.data.description}
                                             onChange={(e) => routingForm.setData('description', e.target.value)}
-                                            className="block w-full rounded-md border-gray-300 text-sm"
+                                            className="rounded-md border-gray-300 text-sm"
                                         />
-                                        <button
-                                            type="submit"
-                                            disabled={routingForm.processing}
-                                            className="whitespace-nowrap rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
-                                        >
-                                            Add Rule
+                                        <button className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
+                                            Add Routing Rule
                                         </button>
+                                    </form>
+                                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                                        {routingRules.map((r) => (
+                                            <span key={r.id} className="rounded bg-emerald-50 px-2.5 py-1 font-mono text-emerald-800">
+                                                {r.prefix}-* → {r.entity?.code} ({r.credit_account?.account_code})
+                                            </span>
+                                        ))}
                                     </div>
-                                </form>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
-                                <div className="mt-4 space-y-1 border-t pt-3 text-xs">
-                                    {routingRules.length === 0 ? (
-                                        <p className="text-gray-400">Using built-in defaults (SACCO, SCH, CHURCH, MTN, PROP, MEDIA). Add custom prefixes above.</p>
-                                    ) : (
-                                        routingRules.map((rule) => (
-                                            <div key={rule.id} className="flex justify-between py-1">
-                                                <span className="font-mono font-bold text-emerald-700">{rule.prefix}-*</span>
-                                                <span>
-                                                    {rule.entity?.code} → {rule.credit_account?.account_code} ({rule.credit_account?.name})
-                                                </span>
-                                            </div>
-                                        ))
-                                    )}
+                    {/* TAB 2: Users & RBAC */}
+                    {activeTab === 'users' && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                {isGroupAdmin && (
+                                    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                        <h3 className="text-base font-semibold text-gray-900">Create New Staff / System User</h3>
+                                        <form
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                newUserForm.post(route('config.users.store'), {
+                                                    preserveScroll: true,
+                                                    onSuccess: () => newUserForm.reset(),
+                                                });
+                                            }}
+                                            className="mt-4 space-y-3"
+                                        >
+                                            <input
+                                                type="text"
+                                                placeholder="Full Name"
+                                                value={newUserForm.data.name}
+                                                onChange={(e) => newUserForm.setData('name', e.target.value)}
+                                                className="block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                            <input
+                                                type="email"
+                                                placeholder="Work Email"
+                                                value={newUserForm.data.email}
+                                                onChange={(e) => newUserForm.setData('email', e.target.value)}
+                                                className="block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                            <input
+                                                type="password"
+                                                placeholder="Temporary Password (min 8 chars)"
+                                                value={newUserForm.data.password}
+                                                onChange={(e) => newUserForm.setData('password', e.target.value)}
+                                                className="block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                            <button className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white">
+                                                Create User Account
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
+
+                                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                    <h3 className="text-base font-semibold text-gray-900">Assign Resource Permission</h3>
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            roleForm.post(route('config.roles.store'), { preserveScroll: true });
+                                        }}
+                                        className="mt-4 space-y-3"
+                                    >
+                                        <select
+                                            value={roleForm.data.user_id}
+                                            onChange={(e) => roleForm.setData('user_id', e.target.value)}
+                                            className="block w-full rounded-md border-gray-300 text-sm"
+                                        >
+                                            {users.map((u) => (
+                                                <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                                            ))}
+                                        </select>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <select
+                                                value={roleForm.data.entity_id}
+                                                onChange={(e) => roleForm.setData('entity_id', e.target.value)}
+                                                className="rounded-md border-gray-300 text-sm"
+                                            >
+                                                {isGroupAdmin && <option value="">-- Group-Wide --</option>}
+                                                {entities.map((ent) => (
+                                                    <option key={ent.id} value={ent.id}>{ent.code} - {ent.name}</option>
+                                                ))}
+                                            </select>
+                                            <select
+                                                value={roleForm.data.role}
+                                                onChange={(e) => roleForm.setData('role', e.target.value)}
+                                                className="rounded-md border-gray-300 text-sm"
+                                            >
+                                                {isGroupAdmin && <option value="group_admin">Group Admin</option>}
+                                                <option value="entity_manager">Entity / Facility Manager</option>
+                                                <option value="finance_officer">Finance Officer</option>
+                                                <option value="cashier">Cashier (Payments Only)</option>
+                                                <option value="clerk">Ops / Booking Clerk</option>
+                                                <option value="auditor">Internal Auditor (Read-Only)</option>
+                                            </select>
+                                        </div>
+                                        <button className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
+                                            Grant Access
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
-                        )}
-                    </div>
 
-                    {/* Row 2: Provision New Entity, Branch/Congregation & Ministry/Fellowship */}
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                        {isGroupAdmin && (
+                            {/* User Directory & Role Revocation */}
+                            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+                                <table className="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead className="bg-gray-50">
+                                        <tr>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">User</th>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">Status</th>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">Assigned Roles (Click × to Revoke)</th>
+                                            {isGroupAdmin && <th className="px-6 py-3 text-right font-medium text-gray-500">Access Control</th>}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200">
+                                        {users.map((u) => (
+                                            <tr key={u.id}>
+                                                <td className="px-6 py-4">
+                                                    <div className="font-medium text-gray-900">{u.name}</div>
+                                                    <div className="text-xs text-gray-500">{u.email}</div>
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                                        {u.is_active ? 'Active' : 'Suspended'}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {u.entity_roles?.map((r) => (
+                                                            <span key={r.id} className="inline-flex items-center gap-1 rounded bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                                                                {r.entity ? r.entity.code : 'GROUP'}: {r.role}
+                                                                {isGroupAdmin && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => router.delete(route('config.roles.revoke', r.id), { preserveScroll: true })}
+                                                                        className="ml-1 text-rose-600 hover:text-rose-800"
+                                                                        title="Revoke Role"
+                                                                    >
+                                                                        ×
+                                                                    </button>
+                                                                )}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </td>
+                                                {isGroupAdmin && (
+                                                    <td className="px-6 py-4 text-right">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                router.patch(
+                                                                    route('config.users.update', u.id),
+                                                                    { name: u.name, email: u.email, is_active: !u.is_active },
+                                                                    { preserveScroll: true }
+                                                                )
+                                                            }
+                                                            className={`rounded px-3 py-1 text-xs font-semibold ${
+                                                                u.is_active
+                                                                    ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                            }`}
+                                                        >
+                                                            {u.is_active ? 'Suspend Access' : 'Restore Access'}
+                                                        </button>
+                                                    </td>
+                                                )}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* TAB 3: System Monitoring & Health */}
+                    {activeTab === 'monitoring' && telemetry && (
+                        <div className="space-y-6">
+                            {/* Stack & Server Cards */}
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                                <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                                    <p className="text-xs font-semibold uppercase text-gray-400">Runtime Stack</p>
+                                    <p className="mt-2 text-sm font-bold text-gray-900">PHP {telemetry.stack.php_version} / Laravel {telemetry.stack.laravel_version}</p>
+                                    <p className="text-xs text-gray-500">{telemetry.stack.postgres_version} • Queue: {telemetry.stack.queue_driver}</p>
+                                </div>
+                                <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                                    <p className="text-xs font-semibold uppercase text-gray-400">Server RAM Usage</p>
+                                    <p className="mt-2 text-lg font-bold text-gray-900">{telemetry.server.ram.used_pct}%</p>
+                                    <p className="text-xs text-gray-500">{telemetry.server.ram.used_mb} MB / {telemetry.server.ram.total_mb} MB</p>
+                                </div>
+                                <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                                    <p className="text-xs font-semibold uppercase text-gray-400">Server Disk Space</p>
+                                    <p className="mt-2 text-lg font-bold text-gray-900">{telemetry.server.disk_used_pct}% Used</p>
+                                    <p className="text-xs text-gray-500">{telemetry.server.disk_free_gb} GB free of {telemetry.server.disk_total_gb} GB</p>
+                                </div>
+                                <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                                    <p className="text-xs font-semibold uppercase text-gray-400">Latest Auto/Manual Backup</p>
+                                    <p className="mt-2 truncate text-sm font-bold text-emerald-700">
+                                        {telemetry.latest_backup ? telemetry.latest_backup.filename : 'No backups yet'}
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                        {telemetry.latest_backup ? `${telemetry.latest_backup.created_at} (${telemetry.latest_backup.size_kb} KB)` : 'Run a backup in Backup tab'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* All 8 Isolated Databases Health & Size */}
                             <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                                <h3 className="text-base font-semibold text-gray-900">Provision New Entity</h3>
+                                <h3 className="text-base font-semibold text-gray-900">8-Database Cluster Health & Storage</h3>
+                                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                    {telemetry.databases.map((db) => (
+                                        <div key={db.name} className="rounded-md border border-gray-200 p-4">
+                                            <div className="flex items-center justify-between">
+                                                <span className="font-mono text-xs font-bold text-gray-800">{db.name}</span>
+                                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                                                    {db.status}
+                                                </span>
+                                            </div>
+                                            <p className="mt-2 text-base font-bold text-indigo-700">{db.size}</p>
+                                            <p className="text-xs text-gray-500">Active connections: {db.connections}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Active Logged-In Sessions */}
+                            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+                                <div className="border-b px-6 py-4">
+                                    <h3 className="text-base font-semibold text-gray-900">Active Logged-In Users & Sessions</h3>
+                                </div>
+                                <table className="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead className="bg-gray-50">
+                                        <tr>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">User</th>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">IP Address</th>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">Last Activity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200">
+                                        {telemetry.active_sessions.map((s, idx) => (
+                                            <tr key={idx}>
+                                                <td className="px-6 py-3 font-medium text-gray-900">{s.user} ({s.email})</td>
+                                                <td className="px-6 py-3 font-mono text-xs">{s.ip}</td>
+                                                <td className="px-6 py-3 text-xs text-gray-500">{s.last_seen}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* TAB 4: Backup & Recovery */}
+                    {activeTab === 'backups' && telemetry && (
+                        <div className="space-y-6">
+                            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                <h3 className="text-base font-semibold text-gray-900">On-Demand PostgreSQL Snapshot (`pg_dump`)</h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        entityForm.post(route('config.entities.store'), {
-                                            preserveScroll: true,
-                                            onSuccess: () => entityForm.reset(),
-                                        });
+                                        backupForm.post(route('config.backups.trigger'), { preserveScroll: true });
                                     }}
-                                    className="mt-4 space-y-3"
+                                    className="mt-4 flex flex-wrap gap-3"
                                 >
-                                    <input
-                                        type="text"
-                                        placeholder="Entity Code (e.g. CLINIC)"
-                                        value={entityForm.data.code}
-                                        onChange={(e) => entityForm.setData('code', e.target.value)}
-                                        className="block w-full rounded-md border-gray-300 text-sm"
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Entity Full Name"
-                                        value={entityForm.data.name}
-                                        onChange={(e) => entityForm.setData('name', e.target.value)}
-                                        className="block w-full rounded-md border-gray-300 text-sm"
-                                    />
-                                    <button
-                                        type="submit"
-                                        disabled={entityForm.processing}
-                                        className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800"
+                                    <select
+                                        value={backupForm.data.database}
+                                        onChange={(e) => backupForm.setData('database', e.target.value)}
+                                        className="rounded-md border-gray-300 text-sm"
                                     >
-                                        Create Entity
+                                        <option value="ALL">All 8 Databases (Full Ecosystem Backup)</option>
+                                        {telemetry.databases.map((db) => (
+                                            <option key={db.name} value={db.name}>{db.name}</option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        disabled={backupForm.processing}
+                                        className="rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
+                                    >
+                                        {backupForm.processing ? 'Dumping SQL...' : 'Run Backup Now'}
                                     </button>
                                 </form>
                             </div>
-                        )}
 
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                            <h3 className="text-base font-semibold text-gray-900">Add Church Branch / Congregation</h3>
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    branchForm.post(route('config.congregations.store'), {
-                                        preserveScroll: true,
-                                        onSuccess: () => branchForm.reset(),
-                                    });
-                                }}
-                                className="mt-4 space-y-3"
-                            >
-                                <div className="grid grid-cols-2 gap-2">
-                                    <input
-                                        type="text"
-                                        placeholder="Code (e.g. MAMBOLEO)"
-                                        value={branchForm.data.code}
-                                        onChange={(e) => branchForm.setData('code', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Location"
-                                        value={branchForm.data.location}
-                                        onChange={(e) => branchForm.setData('location', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    />
+                            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+                                <div className="border-b px-6 py-4">
+                                    <h3 className="text-base font-semibold text-gray-900">Available `.sql` Recovery Snapshots</h3>
                                 </div>
-                                <input
-                                    type="text"
-                                    placeholder="Congregation Name"
-                                    value={branchForm.data.name}
-                                    onChange={(e) => branchForm.setData('name', e.target.value)}
-                                    className="block w-full rounded-md border-gray-300 text-sm"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={branchForm.processing}
-                                    className="w-full rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-500"
-                                >
-                                    Add Congregation
-                                </button>
-                            </form>
+                                <table className="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead className="bg-gray-50">
+                                        <tr>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">Snapshot File</th>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">Created At</th>
+                                            <th className="px-6 py-3 text-left font-medium text-gray-500">Size</th>
+                                            <th className="px-6 py-3 text-right font-medium text-gray-500">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200">
+                                        {telemetry.backups.map((b) => (
+                                            <tr key={b.filename}>
+                                                <td className="px-6 py-3 font-mono text-xs font-medium text-gray-900">{b.filename}</td>
+                                                <td className="px-6 py-3 text-xs text-gray-500">{b.created_at}</td>
+                                                <td className="px-6 py-3 text-xs">{b.size_kb} KB</td>
+                                                <td className="px-6 py-3 text-right">
+                                                    <a
+                                                        href={route('config.backups.download', b.filename)}
+                                                        className="rounded bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                                                    >
+                                                        Download .SQL
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
+                    )}
 
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                            <h3 className="text-base font-semibold text-gray-900">Add Ministry / Home Fellowship</h3>
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    ministryForm.post(route('config.ministries.store'), {
-                                        preserveScroll: true,
-                                        onSuccess: () => ministryForm.reset('name'),
-                                    });
-                                }}
-                                className="mt-4 space-y-3"
-                            >
-                                <select
-                                    value={ministryForm.data.congregation_id}
-                                    onChange={(e) => ministryForm.setData('congregation_id', e.target.value)}
-                                    className="block w-full rounded-md border-gray-300 text-sm"
+                    {/* TAB 5: Reports & UI Theme */}
+                    {activeTab === 'appearance' && isGroupAdmin && (
+                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                <h3 className="text-base font-semibold text-gray-900">UI Branding & Theme Settings</h3>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        themeForm.post(route('config.settings.save'), { preserveScroll: true });
+                                    }}
+                                    className="mt-4 space-y-3"
                                 >
-                                    {congregations.map((c) => (
-                                        <option key={c.id} value={c.id}>{c.name}</option>
-                                    ))}
-                                </select>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <input
-                                        type="text"
-                                        placeholder="Ministry / Cell Name"
-                                        value={ministryForm.data.name}
-                                        onChange={(e) => ministryForm.setData('name', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    />
-                                    <select
-                                        value={ministryForm.data.type}
-                                        onChange={(e) => ministryForm.setData('type', e.target.value)}
-                                        className="rounded-md border-gray-300 text-sm"
-                                    >
-                                        <option value="ministry">Ministry</option>
-                                        <option value="home_cell">Home Fellowship</option>
-                                        <option value="department">Department</option>
-                                    </select>
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={ministryForm.processing}
-                                    className="w-full rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-500"
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700">Organization Display Title</label>
+                                        <input
+                                            type="text"
+                                            value={themeForm.data.value.org_name}
+                                            onChange={(e) => themeForm.setData('value', { ...themeForm.data.value, org_name: e.target.value })}
+                                            className="mt-1 block w-full rounded-md border-gray-300 text-sm"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-xs font-medium text-gray-700">Accent Palette</label>
+                                            <select
+                                                value={themeForm.data.value.primary_color}
+                                                onChange={(e) => themeForm.setData('value', { ...themeForm.data.value, primary_color: e.target.value })}
+                                                className="mt-1 block w-full rounded-md border-gray-300 text-sm"
+                                            >
+                                                <option value="indigo">Royal Indigo</option>
+                                                <option value="emerald">Emerald Green</option>
+                                                <option value="purple">Sanctuary Purple</option>
+                                                <option value="slate">Executive Slate</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-medium text-gray-700">Surface Mode</label>
+                                            <select
+                                                value={themeForm.data.value.sidebar_mode}
+                                                onChange={(e) => themeForm.setData('value', { ...themeForm.data.value, sidebar_mode: e.target.value })}
+                                                className="mt-1 block w-full rounded-md border-gray-300 text-sm"
+                                            >
+                                                <option value="light">Light Clean</option>
+                                                <option value="dark">High-Contrast Dark</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <button className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
+                                        Save Theme Settings
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                                <h3 className="text-base font-semibold text-gray-900">Financial & Audit Report Configurations</h3>
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        reportForm.post(route('config.settings.save'), { preserveScroll: true });
+                                    }}
+                                    className="mt-4 space-y-3"
                                 >
-                                    Add Ministry / Cell
-                                </button>
-                            </form>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-xs font-medium text-gray-700">Fiscal Year Start (MM-DD)</label>
+                                            <input
+                                                type="text"
+                                                value={reportForm.data.value.fiscal_year_start}
+                                                onChange={(e) => reportForm.setData('value', { ...reportForm.data.value, fiscal_year_start: e.target.value })}
+                                                className="mt-1 block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-medium text-gray-700">Reporting Currency</label>
+                                            <input
+                                                type="text"
+                                                value={reportForm.data.value.default_currency}
+                                                onChange={(e) => reportForm.setData('value', { ...reportForm.data.value, default_currency: e.target.value })}
+                                                className="mt-1 block w-full rounded-md border-gray-300 text-sm"
+                                            />
+                                        </div>
+                                    </div>
+                                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                                        <input
+                                            type="checkbox"
+                                            checked={reportForm.data.value.require_auditor_signoff}
+                                            onChange={(e) => reportForm.setData('value', { ...reportForm.data.value, require_auditor_signoff: e.target.checked })}
+                                        />
+                                        Require Internal Auditor sign-off on monthly close
+                                    </label>
+                                    <button className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
+                                        Save Report Settings
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    {/* Configuration Audit Log */}
+                    {/* Immutable Governance Audit Trail */}
                     <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
                         <h3 className="text-sm font-bold uppercase tracking-wider text-amber-900">
-                            Configuration & RBAC Audit Trail
+                            Governance, User & Backup Audit Trail
                         </h3>
                         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
                             {auditTrail.map((log) => (
@@ -361,4 +709,3 @@ export default function ConfigIndex({
         </AuthenticatedLayout>
     );
 }
-

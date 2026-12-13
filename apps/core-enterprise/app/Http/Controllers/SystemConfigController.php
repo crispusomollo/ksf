@@ -9,16 +9,20 @@ use App\Models\Church\Ministry;
 use App\Models\Entity;
 use App\Models\EntityUserRole;
 use App\Models\PaymentRoutingRule;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\SystemHealthAndBackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SystemConfigController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, SystemHealthAndBackupService $healthService): Response
     {
         $user = $request->user();
         abort_unless($user->isGroupAdmin() || $user->entityRoles()->where('role', 'entity_manager')->exists(), 403);
@@ -33,18 +37,106 @@ class SystemConfigController extends Controller
                 ->orderBy('prefix')
                 ->get(),
             'congregations' => Congregation::with('ministries')->orderBy('id')->get(),
-            'users' => User::with(['entityRoles.entity:id,code,name'])->orderBy('name')->get(['id', 'name', 'email']),
+            'users' => User::with(['entityRoles.entity:id,code,name'])
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'is_active']),
+            'settings' => [
+                'theme' => SystemSetting::getValue('ui_theme', [
+                    'org_name' => 'Enterprise Ecosystem',
+                    'primary_color' => 'indigo',
+                    'sidebar_mode' => 'light',
+                ]),
+                'reports' => SystemSetting::getValue('report_config', [
+                    'fiscal_year_start' => '01-01',
+                    'default_currency' => 'KES',
+                    'require_auditor_signoff' => true,
+                    'auto_email_daily_digest' => false,
+                ]),
+            ],
+            'telemetry' => $user->isGroupAdmin() ? $healthService->getTelemetry() : null,
             'auditTrail' => AuditLog::with('user:id,name')
                 ->where('action', 'like', 'config.%')
                 ->latest('id')
-                ->take(12)
+                ->take(15)
                 ->get(),
         ]);
     }
 
+    // --- User Management (Create, Update, Toggle Access, Revoke Role) ---
+
+    public function storeUser(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403, 'Only Group Admins can create user accounts.');
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $newUser = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'is_active' => true,
+        ]);
+
+        AuditService::log('config.user_created', null, User::class, $newUser->id, [
+            'email' => $newUser->email,
+        ]);
+
+        return back()->with('success', "User {$newUser->name} created.");
+    }
+
+    public function updateUser(Request $request, User $targetUser): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'unique:users,email,' . $targetUser->id],
+            'is_active' => ['required', 'boolean'],
+            'password' => ['nullable', 'string', 'min:8'],
+        ]);
+
+        $targetUser->name = $validated['name'];
+        $targetUser->email = $validated['email'];
+        $targetUser->is_active = $validated['is_active'];
+        if (! empty($validated['password'])) {
+            $targetUser->password = Hash::make($validated['password']);
+        }
+        $targetUser->save();
+
+        // If deactivated, immediately revoke active Sanctum mobile tokens
+        if (! $targetUser->is_active) {
+            $targetUser->tokens()->delete();
+        }
+
+        AuditService::log('config.user_updated', null, User::class, $targetUser->id, [
+            'email' => $targetUser->email,
+            'is_active' => $targetUser->is_active,
+        ]);
+
+        return back()->with('success', "User {$targetUser->name} updated.");
+    }
+
+    public function revokeRole(Request $request, EntityUserRole $role): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $meta = ['user_id' => $role->user_id, 'entity_id' => $role->entity_id, 'role' => $role->role];
+        $role->delete();
+
+        AuditService::log('config.role_revoked', $meta['entity_id'], EntityUserRole::class, $role->id, $meta);
+
+        return back()->with('success', 'Role assignment revoked and audited.');
+    }
+
+    // --- Existing Entity, Account, Routing, Congregation & Role Methods ---
+
     public function storeEntity(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->isGroupAdmin(), 403, 'Only Group Admins can provision new entities.');
+        abort_unless($request->user()->isGroupAdmin(), 403);
 
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:20', 'unique:entities,code'],
@@ -63,26 +155,6 @@ class SystemConfigController extends Controller
         ]);
 
         return back()->with('success', "Entity {$entity->name} provisioned.");
-    }
-
-    public function storeAccount(Request $request): RedirectResponse
-    {
-        abort_unless($request->user()->isGroupAdmin(), 403);
-
-        $validated = $request->validate([
-            'account_code' => ['required', 'string', 'max:20', 'unique:chart_of_accounts,account_code'],
-            'name' => ['required', 'string', 'max:120'],
-            'type' => ['required', 'in:asset,liability,equity,revenue,expense'],
-        ]);
-
-        $account = ChartOfAccount::create([
-            ...$validated,
-            'is_active' => true,
-        ]);
-
-        AuditService::log('config.account_created', null, ChartOfAccount::class, $account->id, $validated);
-
-        return back()->with('success', "Account {$account->account_code} added to Chart of Accounts.");
     }
 
     public function storeRoutingRule(Request $request): RedirectResponse
@@ -105,7 +177,6 @@ class SystemConfigController extends Controller
 
         AuditService::log('config.mpesa_rule_created', $rule->entity_id, PaymentRoutingRule::class, $rule->id, [
             'prefix' => $rule->prefix,
-            'source_module' => $rule->source_module,
         ]);
 
         return back()->with('success', "M-Pesa routing prefix {$rule->prefix} activated.");
@@ -164,7 +235,7 @@ class SystemConfigController extends Controller
         ]);
 
         if ($validated['role'] === 'group_admin' || empty($validated['entity_id'])) {
-            abort_unless($user->isGroupAdmin(), 403, 'Only Group Admins can assign group-wide roles.');
+            abort_unless($user->isGroupAdmin(), 403);
         } else {
             abort_unless($user->canConfigureEntity((int) $validated['entity_id']), 403);
         }
@@ -180,6 +251,59 @@ class SystemConfigController extends Controller
             'role' => $assignment->role,
         ]);
 
-        return back()->with('success', 'User resource role assigned and audited.');
+        return back()->with('success', 'User resource role assigned.');
+    }
+
+    // --- UI/Theme, Report Config & Backups ---
+
+    public function saveSettings(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $validated = $request->validate([
+            'group' => ['required', 'in:theme,reports'],
+            'key' => ['required', 'in:ui_theme,report_config'],
+            'value' => ['required', 'array'],
+        ]);
+
+        SystemSetting::setValue($validated['group'], $validated['key'], $validated['value']);
+
+        AuditService::log('config.settings_updated', null, SystemSetting::class, null, [
+            'key' => $validated['key'],
+            'value' => $validated['value'],
+        ]);
+
+        return back()->with('success', 'System settings updated.');
+    }
+
+    public function triggerBackup(Request $request, SystemHealthAndBackupService $healthService): RedirectResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $validated = $request->validate([
+            'database' => ['required', 'string'],
+        ]);
+
+        $filename = $healthService->runBackup($validated['database']);
+
+        AuditService::log('config.backup_created', null, null, null, [
+            'target' => $validated['database'],
+            'filename' => $filename,
+        ]);
+
+        return back()->with('success', "Backup completed: {$filename}");
+    }
+
+    public function downloadBackup(Request $request, string $filename): BinaryFileResponse
+    {
+        abort_unless($request->user()->isGroupAdmin(), 403);
+
+        $safeName = basename($filename);
+        $path = storage_path("app/backups/{$safeName}");
+        abort_unless(file_exists($path), 404);
+
+        AuditService::log('config.backup_downloaded', null, null, null, ['filename' => $safeName]);
+
+        return response()->download($path);
     }
 }

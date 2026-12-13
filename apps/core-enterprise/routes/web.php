@@ -44,6 +44,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/config/ministries', [SystemConfigController::class, 'storeMinistry'])->name('config.ministries.store');
     Route::post('/config/roles', [SystemConfigController::class, 'assignRole'])->name('config.roles.store');
 
+    Route::post('/config/users', [SystemConfigController::class, 'storeUser'])->name('config.users.store');
+    Route::patch('/config/users/{targetUser}', [SystemConfigController::class, 'updateUser'])->name('config.users.update');
+    Route::delete('/config/roles/{role}', [SystemConfigController::class, 'revokeRole'])->name('config.roles.revoke');
+    Route::post('/config/settings', [SystemConfigController::class, 'saveSettings'])->name('config.settings.save');
+    Route::post('/config/backups', [SystemConfigController::class, 'triggerBackup'])->name('config.backups.trigger');
+    Route::get('/config/backups/{filename}', [SystemConfigController::class, 'downloadBackup'])->name('config.backups.download');
+
 
 });
 
