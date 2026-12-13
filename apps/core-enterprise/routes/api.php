@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ChurchApiController;
 use App\Http\Controllers\Api\V1\PrayerMtnApiController;
 use App\Http\Controllers\Api\MpesaWebhookController;
 use App\Http\Controllers\Api\V1\MediaApiController;
+use App\Http\Controllers\Api\V1\SaccoApiController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -31,6 +32,10 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/media/overview', [MediaApiController::class, 'overview']);
         Route::post('/media/campaigns', [MediaApiController::class, 'scheduleCampaign']);
+
+        Route::get('/sacco/overview', [SaccoApiController::class, 'overview']);
+        Route::get('/sacco/members/{memberNumber}', [SaccoApiController::class, 'memberStatement']);
+        Route::post('/sacco/contributions', [SaccoApiController::class, 'recordContribution']);
 
     });
 

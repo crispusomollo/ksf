@@ -10,6 +10,7 @@ use App\Http\Controllers\Church\ChurchDashboardController;
 use App\Http\Controllers\PrayerMtn\PrayerMtnDashboardController;
 use App\Http\Controllers\SystemConfigController;
 use App\Http\Controllers\Media\MediaDashboardController;
+use App\Http\Controllers\Sacco\SaccoDashboardController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -63,6 +64,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/media/campaigns', [MediaDashboardController::class, 'storeCampaign'])->name('media.campaigns.store');
     Route::post('/media/payments', [MediaDashboardController::class, 'storePayment'])->name('media.payments.store');
 
+    Route::get('/sacco', [SaccoDashboardController::class, 'index'])->name('sacco.index');
+    Route::post('/sacco/members', [SaccoDashboardController::class, 'storeMember'])->name('sacco.members.store');
+    Route::post('/sacco/contributions', [SaccoDashboardController::class, 'storeContribution'])->name('sacco.contributions.store');
+    Route::post('/sacco/loans', [SaccoDashboardController::class, 'storeLoan'])->name('sacco.loans.store');
+    Route::post('/sacco/loans/{loan}/disburse', [SaccoDashboardController::class, 'disburseLoan'])->name('sacco.loans.disburse');
 
 });
 

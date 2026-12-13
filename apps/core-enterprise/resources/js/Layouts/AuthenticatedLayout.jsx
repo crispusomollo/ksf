@@ -43,6 +43,10 @@ export default function AuthenticatedLayout({ header, children }) {
                                     System Setup
                                 </NavLink>
 
+                                <NavLink href={route('sacco.index')} active={route().current('sacco.*')}>
+                                    SACCO
+                                </NavLink>
+
 
                             </div>
                         </div>
