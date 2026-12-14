@@ -60,6 +60,11 @@ export default function AuthenticatedLayout({ header, children }) {
     Fleet & Procurement
 </NavLink>
 
+<NavLink href={route('audit.index')} active={route().current('audit.*')}>
+    Internal Audit
+</NavLink>
+
+
                                 
                                 <NavLink href={route('config.index')} active={route().current('config.*')}>
                                     System Setup

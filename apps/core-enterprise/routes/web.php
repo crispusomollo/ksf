@@ -14,6 +14,7 @@ use App\Http\Controllers\Sacco\SaccoDashboardController;
 use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\Education\EducationDashboardController;
 use App\Http\Controllers\Property\PropertyDashboardController;
+use App\Http\Controllers\AuditConsoleController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -94,6 +95,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/property/units', [PropertyDashboardController::class, 'storeUnit'])->name('property.units.store');
     Route::post('/property/rent', [PropertyDashboardController::class, 'storeRent'])->name('property.rent.store');
     Route::post('/property/boqs/{boq}/payout', [PropertyDashboardController::class, 'payoutBoq'])->name('property.boqs.payout');
+
+    Route::get('/audit', [AuditConsoleController::class, 'index'])->name('audit.index');
 
 
 });
