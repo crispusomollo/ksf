@@ -177,6 +177,19 @@ return [
             'sslmode' => 'prefer',
         ],
 
+        'property_pgsql' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5435'),
+            'database' => env('PROPERTY_DB_DATABASE', 'property_db'),
+            'username' => env('DB_USERNAME', 'enterprise_admin'),
+            'password' => env('DB_PASSWORD', 'StrongPassword123!'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

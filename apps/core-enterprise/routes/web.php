@@ -13,6 +13,7 @@ use App\Http\Controllers\Media\MediaDashboardController;
 use App\Http\Controllers\Sacco\SaccoDashboardController;
 use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\Education\EducationDashboardController;
+use App\Http\Controllers\Property\PropertyDashboardController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -87,6 +88,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/education/programs', [EducationDashboardController::class, 'storeProgram'])->name('education.programs.store');
     Route::post('/education/students', [EducationDashboardController::class, 'storeStudent'])->name('education.students.store');
     Route::post('/education/payments', [EducationDashboardController::class, 'storePayment'])->name('education.payments.store');
+
+    Route::get('/property', [PropertyDashboardController::class, 'index'])->name('property.index');
+    Route::post('/property/assets', [PropertyDashboardController::class, 'storeProperty'])->name('property.assets.store');
+    Route::post('/property/units', [PropertyDashboardController::class, 'storeUnit'])->name('property.units.store');
+    Route::post('/property/rent', [PropertyDashboardController::class, 'storeRent'])->name('property.rent.store');
+    Route::post('/property/boqs/{boq}/payout', [PropertyDashboardController::class, 'payoutBoq'])->name('property.boqs.payout');
 
 
 });

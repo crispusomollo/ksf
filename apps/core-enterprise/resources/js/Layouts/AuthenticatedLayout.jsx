@@ -51,6 +51,10 @@ export default function AuthenticatedLayout({ header, children }) {
     School & Institute
 </NavLink>
 
+<NavLink href={route('property.index')} active={route().current('property.*')}>
+    Property
+</NavLink>
+
 
                                 <NavLink href={route('ops.index')} active={route().current('ops.*')}>
     Fleet & Procurement
