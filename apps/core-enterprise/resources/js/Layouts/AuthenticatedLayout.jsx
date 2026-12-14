@@ -47,6 +47,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                     SACCO
                                 </NavLink>
 
+                                <NavLink href={route('education.index')} active={route().current('education.*')}>
+    School & Institute
+</NavLink>
+
+
                                 <NavLink href={route('ops.index')} active={route().current('ops.*')}>
     Fleet & Procurement
 </NavLink>

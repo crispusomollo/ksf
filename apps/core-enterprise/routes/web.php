@@ -12,6 +12,7 @@ use App\Http\Controllers\SystemConfigController;
 use App\Http\Controllers\Media\MediaDashboardController;
 use App\Http\Controllers\Sacco\SaccoDashboardController;
 use App\Http\Controllers\OperationsHubController;
+use App\Http\Controllers\Education\EducationDashboardController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -81,6 +82,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/fleet-procurement/requisitions', [OperationsHubController::class, 'storeRequisition'])->name('ops.requisitions.store');
     Route::post('/fleet-procurement/requisitions/{requisition}/approve', [OperationsHubController::class, 'approveRequisition'])->name('ops.requisitions.approve');
     Route::post('/fleet-procurement/requisitions/{requisition}/receive', [OperationsHubController::class, 'receiveGrn'])->name('ops.requisitions.receive');
+
+    Route::get('/education', [EducationDashboardController::class, 'index'])->name('education.index');
+    Route::post('/education/programs', [EducationDashboardController::class, 'storeProgram'])->name('education.programs.store');
+    Route::post('/education/students', [EducationDashboardController::class, 'storeStudent'])->name('education.students.store');
+    Route::post('/education/payments', [EducationDashboardController::class, 'storePayment'])->name('education.payments.store');
 
 
 });
