@@ -142,6 +142,28 @@ class SystemHealthAndBackupService
             ->all();
     }
 
+    
+    public function pruneOldBackups(int $retentionDays = 30): int
+    {
+        $backupDir = storage_path('app/backups');
+        if (! File::exists($backupDir)) {
+            return 0;
+        }
+
+        $cutoff = now()->subDays($retentionDays)->getTimestamp();
+        $deleted = 0;
+
+        foreach (File::files($backupDir) as $file) {
+            if ($file->getMTime() < $cutoff) {
+                File::delete($file->getPathname());
+                $deleted++;
+            }
+        }
+
+        return $deleted;
+    }
+
+
     private function getMemoryUsage(): array
     {
         if (! is_readable('/proc/meminfo')) {
