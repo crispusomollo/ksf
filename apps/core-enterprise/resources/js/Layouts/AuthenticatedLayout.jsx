@@ -60,9 +60,15 @@ export default function AuthenticatedLayout({ header, children }) {
     Fleet & Procurement
 </NavLink>
 
+<NavLink href={route('hr.index')} active={route().current('hr.*')}>
+    HR & Payroll
+</NavLink>
+
+
 <NavLink href={route('audit.index')} active={route().current('audit.*')}>
     Internal Audit
 </NavLink>
+
 
 
                                 

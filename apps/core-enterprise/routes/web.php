@@ -15,6 +15,7 @@ use App\Http\Controllers\OperationsHubController;
 use App\Http\Controllers\Education\EducationDashboardController;
 use App\Http\Controllers\Property\PropertyDashboardController;
 use App\Http\Controllers\AuditConsoleController;
+use App\Http\Controllers\HrPayrollController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -97,6 +98,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/property/boqs/{boq}/payout', [PropertyDashboardController::class, 'payoutBoq'])->name('property.boqs.payout');
 
     Route::get('/audit', [AuditConsoleController::class, 'index'])->name('audit.index');
+
+    Route::get('/hr-payroll', [HrPayrollController::class, 'index'])->name('hr.index');
+    Route::post('/hr-payroll/employees', [HrPayrollController::class, 'storeEmployee'])->name('hr.employees.store');
+    Route::post('/hr-payroll/runs', [HrPayrollController::class, 'generateRun'])->name('hr.runs.store');
+    Route::post('/hr-payroll/runs/{payrollRun}/approve', [HrPayrollController::class, 'approveRun'])->name('hr.runs.approve');
 
 
 });
