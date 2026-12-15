@@ -16,6 +16,7 @@ use App\Http\Controllers\Education\EducationDashboardController;
 use App\Http\Controllers\Property\PropertyDashboardController;
 use App\Http\Controllers\AuditConsoleController;
 use App\Http\Controllers\HrPayrollController;
+use App\Http\Controllers\Api\V1\MobileOperationsController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -104,6 +105,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/hr-payroll/runs', [HrPayrollController::class, 'generateRun'])->name('hr.runs.store');
     Route::post('/hr-payroll/runs/{payrollRun}/approve', [HrPayrollController::class, 'approveRun'])->name('hr.runs.approve');
 
+    Route::get('/mobile/approvals', [MobileOperationsController::class, 'pendingApprovals']);
+    Route::post('/mobile/approvals/loans/{loan}', [MobileOperationsController::class, 'approveLoan']);
+    Route::post('/mobile/approvals/lpos/{requisition}', [MobileOperationsController::class, 'approveLpo']);
+    Route::post('/mobile/approvals/payroll/{payrollRun}', [MobileOperationsController::class, 'approvePayroll']);
+
+    Route::get('/mobile/field/lookups', [MobileOperationsController::class, 'fieldLookups']);
+    Route::post('/mobile/field/church-giving', [MobileOperationsController::class, 'recordChurchGiving']);
 
 });
 
